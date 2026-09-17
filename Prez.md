@@ -30,7 +30,56 @@ The profiles available in the IDN Prez instance are defined in `prez-profiles.tr
 
 This includes facet profiles.
 
+See the Prez documentation on profiles - https://github.com/RDFLib/prez/blob/main/docs/development.md#profiles
+
 #### Endpoints
 The endpoints available in the IDN Prez instance are defined in `prez-endpoints.trig`.
 
+See the Prez documentation on endpoints - https://github.com/RDFLib/prez/blob/main/docs/custom_endpoints.md
+
 #### Prefixes (coming soon)
+
+## Running Prez Locally
+The process below should help you get started with running & testing the Prez stack locally. This isn't a comprehensive guide - only a starting point - and will include better scripts and/or a local testing environment template in the future.
+
+> [!NOTE]
+> Some variables will need to be modified to use local URLs (e.g. localhost)
+
+1. Clone & install (`uv sync`) the catalogue repo from https://github.com/idn-au/indigenous-data-catalogue
+2. Create a `docker/` folder in this project and create `fuseki/` & `rdf/` folders inside it
+3. Copy the files from the fuseki folder in the infrastructure repo into the `docker/` folder - https://github.com/idn-au/idn-infrastructure/tree/main/fuseki
+4. Create a file in the `docker/` folder called `spatial_tdb.sh` with the following content:
+```bash
+docker run \
+    -v ./fuseki:/fuseki \
+    -v ./rdf:/rdf \
+    -v "./prez-config.ttl:/config.ttl" \
+    -v "./fuseki/databases:/fuseki/databases" \
+    -e DATASET=/fuseki/databases/prez4 \
+    -e SPATIAL=true \
+    -e TEXT=true \
+    --rm \
+    ghcr.io/kurrawong/tdb2-generation:master 
+```
+5. Create a file in the project's root called `load.sh` with the following content:
+```bash
+kgm validate manifest.ttl
+kgm sync -u $USERNAME -p PASSWORD manifest.ttl http://localhost:3030/prez4 True False True False
+uv run python scripts/sync_labels.py
+uv run python scripts/sync_agents.py
+uv run python scripts/clear_spatial.py
+rm docker/rdf/*
+cp resources/reference/datasets/features/* docker/rdf/
+cd docker/
+docker compose -f fuseki-compose.yaml stop
+sh spatial_tdb.sh
+docker compose -f fuseki-compose.yaml up -d
+```
+6. Run `load.sh`
+7. Clone & install (`pnpm install`) the UI repo adjacent to the above repo - https://github.com/idn-au/idn-prez4
+8. Load the [endpoints](https://github.com/idn-au/idn-prez4/blob/main/prez-endpoints.trig) & [profiles](https://github.com/idn-au/idn-prez4/blob/main/prez-profiles.trig) config from the UI repo by loading the TriG files directly into Fuseki (a script will be provided soon to repeat this process)
+9. Run Prez API in Docker compose using the compose file from the UI repo - https://github.com/idn-au/idn-prez4/blob/main/prez-compose.yaml
+10. Run the UI instance (`pnpm dev`) pointing to the Prez API URL (http://localhost:8000)
+
+> [!NOTE]
+> Each time the data is re-loaded or the Prez config is updated, the Prez container needs to be restarted
