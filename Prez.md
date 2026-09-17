@@ -43,7 +43,7 @@ See the Prez documentation on endpoints - https://github.com/RDFLib/prez/blob/ma
 The process below should help you get started with running & testing the Prez stack locally. This isn't a comprehensive guide - only a starting point - and will include better scripts and/or a local testing environment template in the future.
 
 > [!NOTE]
-> Some variables will need to be modified to use local URLs (e.g. localhost)
+> Some variables will need to be modified for local use (e.g. username/password, URLs [eg localhost], etc)
 
 1. Clone & install (`uv sync`) the catalogue repo from https://github.com/idn-au/indigenous-data-catalogue
 2. Create a `docker/` folder in this project and create `fuseki/` & `rdf/` folders inside it
@@ -64,7 +64,7 @@ docker run \
 5. Create a file in the project's root called `load.sh` with the following content:
 ```bash
 kgm validate manifest.ttl
-kgm sync -u $USERNAME -p PASSWORD manifest.ttl http://localhost:3030/prez4 True False True False
+kgm sync -u $USERNAME -p $PASSWORD manifest.ttl http://localhost:3030/prez4 True False True False
 uv run python scripts/sync_labels.py
 uv run python scripts/sync_agents.py
 uv run python scripts/clear_spatial.py
